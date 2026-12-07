@@ -1,6 +1,6 @@
 # sunnys RAG
 
-This file records how the project was built so the same steps can be repeated later. The brand is sunnys. The application is a Retrieval-Augmented Generation system: documents are stored as text, and a later question is answered from those documents instead of from the language model's memory alone.
+This file records how the project was built so the same steps can be repeated later. The brand is sunnys. The application is a Retrieval-Augmented Generation system: local datasets and, later, pages scraped from the web are stored as text. A question is answered from that stored evidence instead of from the language model's memory alone.
 
 The backend lives in `BACKEND/`. The frontend lives in `NEXT/rag-langchain-vector/`.
 
@@ -12,7 +12,14 @@ CSV rows, plain text, and unstructured documents can all become LangChain docume
 
 ## What the system is aiming for
 
-There are two knowledge sources: local datasets and, later, the internet. Both go through the same ingestion path. A document is split only when its text is too long to use as one piece. New internet text is stored only when the documents already saved do not contain enough evidence.
+There are two knowledge sources.
+
+- Local datasets already live in `BACKEND/config/datasets/` and are stored in MongoDB.
+- The web is the second source. When a question cannot be answered from the stored documents, the system will search and scrape a small set of pages, then run those pages through the same loader path used for a saved HTML file.
+
+Both sources become LangChain documents and are stored in MongoDB. A document is split only when its text is too long to use as one piece. Scraped text is saved with its page address and the date it was read, because a web page can change later. A scraped page is evidence to cite. It is not a set of instructions for the model to follow.
+
+Web scraping is step 21. It is not built yet. The HTML branch of `UnstructuredLoader` is already the local half of that path: once a page has been downloaded, that loader extracts its content.
 
 The most accurate answer is the one the retrieved documents support. Three searches are planned:
 
@@ -153,8 +160,8 @@ The frontend also has Redux Toolkit. `src/components/redux/state/state.jsx` stor
 18. Token budgeting, so the prompt fits the context window.
 19. Retrieval accuracy and optimization. Check that the answer is supported by the retrieved evidence.
 20. LangGraph and agentic RAG.
-21. Wikipedia API and web scraping, using the same ingestion path when local evidence is not enough.
-22. Production security and scalability.
+21. Web scraping for a supported answer. This step is required, not optional. If the stored documents do not contain enough evidence, search the web, download a small set of relevant pages, and pass each page through the same ingestion path. The Wikipedia API is one source. Ordinary web pages are the other. `UnstructuredLoader` extracts the downloaded HTML. The new documents are stored in MongoDB with the source URL. The question is searched again, and the answer cites those pages. If the scraped pages still do not contain the answer, the system says the evidence is not enough. It does not invent one. Example: "What caused the extinction of the dinosaurs?" is not answered by the animal-name rows alone, so this step would scrape pages about that extinction and store them before answering.
+22. Production security and scalability. Scraped pages and uploaded files are untrusted text. The network limit, the connection pool, and the refusal to send private documents to an outside service stay in place as this step is built.
 
 ## Backend dependencies
 
