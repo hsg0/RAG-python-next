@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets. Keep the real connection string in .env only.
+.env
+
+# Local model weights. These files are several gigabytes and stay on this machine.
+LLM-Models/
+
+# Local knowledge files. They are loaded into MongoDB and are not pushed.
+config/datasets/

@@ -1,0 +1,18 @@
+# Secrets. The example file has no real password and can be committed.
+.env
+
+# Python virtual environments and caches
+.venv/
+**/__pycache__/
+*.py[oc]
+
+# Local model weights. These files are several gigabytes.
+BACKEND/LLM-Models/
+
+# Local knowledge files. They are loaded into MongoDB.
+BACKEND/config/datasets/
+
+# Frontend dependencies and build output
+node_modules/
+.next/
+out/
