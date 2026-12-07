@@ -6,9 +6,9 @@ The backend lives in `BACKEND/`. The frontend lives in `NEXT/rag-langchain-vecto
 
 ## Where we are
 
-Step 8, UnstructuredLoader, is complete.
+Step 9, text splitting and chunking, is complete.
 
-CSV rows, plain text, and unstructured documents can all become LangChain documents and be stored in MongoDB. The five CSV datasets are loaded. Text splitting has not started.
+The 19,889 documents in `datasetDocuments` were read from MongoDB and were not loaded from the CSV files again. Short text stayed one chunk. Longer text was split. The result is 20,799 chunks in `datasetChunks`. Embeddings have not started.
 
 ## What the system is aiming for
 
@@ -144,11 +144,32 @@ cd BACKEND
 uv run python -m controllers.loadfiles.load
 ```
 
+### 9. Text splitting and chunking
+
+`BACKEND/controllers/loadfiles/splitDocuments.py` reads `datasetDocuments`. It does not open the original files. `RecursiveCharacterTextSplitter` prefers a Markdown heading, then a blank line, a line break, a sentence break (`. `), a space, and finally a character. Those separators are settings. The splitter does not detect sentences or headings unless they are listed there.
+
+`chunkSize` is 500 characters and `chunkOverlap` is 50 characters. Text that is already 500 characters or shorter stays one chunk. Longer text is split. Each chunk keeps `sourceFileName`, `sourceDocumentId`, `chunkIndex`, `pageContent`, and `metadata`. `sourceDocumentId` is the original document id.
+
+Chunks are upserted into `sunnysRag.datasetChunks` by `sourceDocumentId` and `chunkIndex`. Leftover higher indexes are deleted when a document now produces fewer chunks. `datasetDocuments` is not changed.
+
+```bash
+cd BACKEND
+uv run python -m controllers.loadfiles.splitDocuments
+```
+
+Measured result:
+
+- `Animal Dataset.csv`: 205 documents, 205 chunks
+- `data.csv`: 309 documents, 309 chunks
+- `dinosaur.csv`: 1,154 documents, 1,154 chunks
+- `hideshark-animals.csv`: 4,048 documents, 4,945 chunks
+- `namedb-all.csv`: 14,173 documents, 14,186 chunks
+- Total: 19,889 documents, 20,799 chunks
+
 The frontend also has Redux Toolkit. `src/components/redux/state/state.jsx` stores the welcome text and the color theme. `src/components/redux/store/store.jsx` provides that store to the whole React tree and applies the saved theme. The theme choice is remembered in browser local storage under `sunnysColorTheme`.
 
 ## Steps that remain
 
-9. Text splitting and chunking. Split a document only when its text is longer than one useful piece. Short CSV rows stay whole.
 10. Understand embedding dimensions. Learn the vector length before downloading a model.
 11. Download a local embedding model that fits the RTX 5060.
 12. Generate embeddings for the stored documents.
@@ -181,7 +202,7 @@ uv sync
 - `langchain-community` supplies `CSVLoader` and `TextLoader`. The package prints a sunset warning. Those two loaders are still the ones this project uses for CSV and TXT.
 - `langchain-unstructured` supplies `UnstructuredLoader`.
 - `unstructured` extracts elements from PDF, Word, HTML, and Markdown on this machine.
-- `langchain-text-splitters` is installed for the next splitting step. It is not used yet.
+- `langchain-text-splitters` supplies `RecursiveCharacterTextSplitter`, which divides only the long stored documents.
 - `langgraph` is installed for the later agent step. It is not used yet.
 - `llama-cpp-python` runs the local GGUF language models on the GPU. The installed build is the CUDA 13 wheel, version 0.3.37.
 - `nvidia-cuda-runtime`, `nvidia-cublas`, and `nvidia-nvjitlink` are the CUDA libraries that wheel needs.
