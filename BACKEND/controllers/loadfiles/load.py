@@ -25,6 +25,7 @@ insertBatchSize = 500
 csvEncoding = "utf-8"
 textEncoding = "utf-8"
 partitionViaApi = False
+#
 
 # Add a new extension here when we start accepting another file type.
 csvFileExtensions = {".csv"}
